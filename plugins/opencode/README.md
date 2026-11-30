@@ -9,7 +9,7 @@ opencode plugin add 'github:anomalyco/rift#v0.0.13::path:plugins/opencode'
 ```
 
 OpenCode's workspace UI then creates Rift workspaces, and agents get `rift.create`, `rift.list`, and `rift.remove`.
-Move sessions with OpenCode's `opencode.session_move` tool.
+Move sessions with OpenCode's `opencode.session.move` tool.
 
 ## Options
 

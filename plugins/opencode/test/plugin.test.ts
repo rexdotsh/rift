@@ -87,7 +87,7 @@ test("rift.create reports a failed postcreate hook to the agent", async () => {
     warning: "postcreate hook failed: ERR_PNPM_FETCH_401 token expired",
   })
   expect(result.content).toBe(
-    "Created /worktrees/task. Use opencode.session_move to move a session into it.\n\n" +
+    "Created /worktrees/task. Use opencode.session.move to move a session into it.\n\n" +
       "Warning: postcreate hook failed: ERR_PNPM_FETCH_401 token expired",
   )
 })
@@ -117,10 +117,17 @@ test("rift.remove keeps a workspace with uncommitted changes unless forced", asy
 })
 
 test("rift.remove names a workspace that belongs to another project instead of failing silently", async () => {
+  const directory = await mkdtemp(join(temp, "other-"))
   const tools = await setup(await fakeRift(), [])
-  await expect(tools.get("remove")!.execute({ directory: "/worktrees/task" }, { sessionID: "session" })).rejects.toThrow(
-    "/worktrees/task is not a Rift workspace of this session's project",
+  await expect(tools.get("remove")!.execute({ directory }, { sessionID: "session" })).rejects.toThrow(
+    `${directory} is not a Rift workspace of this session's project`,
   )
+})
+
+test("rift.remove of a workspace that's already gone succeeds", async () => {
+  const tools = await setup(await fakeRift(), [])
+  const result = await tools.get("remove")!.execute({ directory: join(temp, "gone") }, { sessionID: "session" })
+  expect(result.content).toBe(`${join(temp, "gone")} is already gone.`)
 })
 
 test("successful hooks add no warning", async () => {
@@ -128,6 +135,6 @@ test("successful hooks add no warning", async () => {
   const result = await tools.get("create")!.execute({ name: "task" }, { sessionID: "session" })
   expect(result).toEqual({
     output: { directory: "/worktrees/task" },
-    content: "Created /worktrees/task. Use opencode.session_move to move a session into it.",
+    content: "Created /worktrees/task. Use opencode.session.move to move a session into it.",
   })
 })

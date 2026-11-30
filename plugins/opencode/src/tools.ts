@@ -1,4 +1,5 @@
 import type { Context } from "@opencode/plugin/promise/plugin"
+import { access } from "node:fs/promises"
 import path from "node:path"
 import type { Warning } from "./strategy.js"
 
@@ -72,7 +73,7 @@ export async function registerTools(ctx: Context, listeners: Listeners) {
         )
         return report(
           created.directory,
-          `Created ${created.directory}. Use opencode.session_move to move a session into it.`,
+          `Created ${created.directory}. Use opencode.session.move to move a session into it.`,
           warning(created.directory),
         )
       },
@@ -148,10 +149,14 @@ export async function registerTools(ctx: Context, listeners: Listeners) {
         const known = (await ctx.worktree.list({ projectID: session.projectID })).some(
           (entry) => entry.strategy === "rift" && entry.directory === value.directory,
         )
-        if (!known)
+        if (!known) {
+          // Removing what's already gone is done, not an error: the caller wanted it gone.
+          if (!(await access(value.directory).then(() => true, () => false)))
+            return report(value.directory, `${value.directory} is already gone.`, undefined)
           throw new Error(
             `${value.directory} is not a Rift workspace of this session's project; move the session to the checkout it was made from and remove it there`,
           )
+        }
         const { warning } = await watch(listeners, () =>
           ctx.worktree.remove({
             projectID: session.projectID,
